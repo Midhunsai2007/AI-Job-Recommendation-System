@@ -1,4 +1,4 @@
-# AI Career Navigator — Intelligent Resume Analyzer & Job Recommendation System
+# AI Job Recommendation System
 
 AI Career Navigator is a full-stack SaaS platform that parses PDF resumes using **PyMuPDF**, extracts structured candidate profiles and categorized technical skills, computes **Sentence Transformers** embeddings (`all-MiniLM-L6-v2`) indexed in **FAISS** for cosine similarity search, evaluates required skill coverage separately, generates **AI job match explanations**, identifies **skill gaps**, and builds **personalized learning roadmaps**.
 
