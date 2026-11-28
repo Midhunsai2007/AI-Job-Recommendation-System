@@ -1,0 +1,33 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+*.db
+*.sqlite3
+*.faiss
+backend/data/
+backend/uploads/
+
+# Environment & Credentials
+.env
+.env.local
+backend/.env
+frontend/.env
+*serviceAccount*.json
+*firebase-adminsdk*.json
+
+# Node / Frontend
+node_modules/
+frontend/dist/
+frontend/.vite/
+*.log
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

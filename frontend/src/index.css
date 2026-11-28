@@ -1,0 +1,24 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    font-family: "Inter", system-ui, -apple-system, sans-serif;
+  }
+
+  body {
+    @apply bg-stone-50 text-slate-800 antialiased;
+  }
+}
+
+@layer components {
+  .gradient-brand {
+    @apply bg-slate-900 hover:bg-slate-800 transition-colors;
+  }
+
+  .card-surface {
+    @apply bg-white rounded-2xl border border-slate-200/90 shadow-sm;
+  }
+}
