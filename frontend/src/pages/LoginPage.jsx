@@ -2,7 +2,6 @@ import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Compass, Lock, Mail } from "lucide-react";
 import { useAuth } from "../hooks/useAuth";
-import { api } from "../services/api";
 import { AlertBanner } from "../components/AlertBanner";
 import GoogleSignInButton from "../components/GoogleSignInButton";
 import NeuralNetworkBackground from "../components/NeuralNetworkBackground";
@@ -19,22 +18,13 @@ export default function LoginPage() {
   const [googleSubmitting, setGoogleSubmitting] = useState(false);
   const [error, setError] = useState("");
 
-  const redirectAfterAuth = async () => {
-    const summary = await api.getDashboardSummary().catch(() => null);
-    if (summary && (!summary.has_resume || !summary.profile_completed)) {
-      navigate("/setup", { replace: true });
-    } else {
-      navigate(from, { replace: true });
-    }
-  };
-
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
     setSubmitting(true);
     try {
       await login(email, password);
-      await redirectAfterAuth();
+      navigate(from, { replace: true });
     } catch (err) {
       setError(err.message || "Failed to log in. Check your credentials.");
     } finally {
@@ -47,7 +37,7 @@ export default function LoginPage() {
     setGoogleSubmitting(true);
     try {
       await loginWithGoogle();
-      await redirectAfterAuth();
+      navigate(from, { replace: true });
     } catch (err) {
       setError(err.message || "Could not sign in with Google.");
     } finally {

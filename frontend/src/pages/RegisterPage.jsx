@@ -2,7 +2,6 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Compass, Lock, Mail, User } from "lucide-react";
 import { useAuth } from "../hooks/useAuth";
-import { api } from "../services/api";
 import { AlertBanner } from "../components/AlertBanner";
 import GoogleSignInButton from "../components/GoogleSignInButton";
 import NeuralNetworkBackground from "../components/NeuralNetworkBackground";
@@ -28,7 +27,7 @@ export default function RegisterPage() {
     setSubmitting(true);
     try {
       await register(fullName, email, password);
-      navigate("/setup", { replace: true });
+      navigate("/dashboard", { replace: true });
     } catch (err) {
       setError(err.message || "Could not create account.");
     } finally {
@@ -41,12 +40,7 @@ export default function RegisterPage() {
     setGoogleSubmitting(true);
     try {
       await loginWithGoogle();
-      const summary = await api.getDashboardSummary().catch(() => null);
-      if (summary && (!summary.has_resume || !summary.profile_completed)) {
-        navigate("/setup", { replace: true });
-      } else {
-        navigate("/dashboard", { replace: true });
-      }
+      navigate("/dashboard", { replace: true });
     } catch (err) {
       setError(err.message || "Could not continue with Google.");
     } finally {

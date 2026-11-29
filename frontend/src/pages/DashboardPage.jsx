@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import {
   ArrowRight,
   Award,
@@ -30,7 +30,6 @@ import {
 
 export default function DashboardPage() {
   const { firebaseUid } = useAuth();
-  const navigate = useNavigate();
 
   const [summary, setSummary] = useState(null);
   const [recommendations, setRecommendations] = useState([]);
@@ -65,14 +64,6 @@ export default function DashboardPage() {
             api.getAtsScore(),
           ]);
         if (!active) return;
-
-        if (
-          sumRes.status === "fulfilled" &&
-          (!sumRes.value?.has_resume || !sumRes.value?.profile_completed)
-        ) {
-          navigate("/setup", { replace: true });
-          return;
-        }
 
         const loadedSummary = sumRes.status === "fulfilled" ? sumRes.value : null;
         if (loadedSummary) setSummary(loadedSummary);
@@ -137,7 +128,7 @@ export default function DashboardPage() {
     return () => {
       active = false;
     };
-  }, [navigate, firebaseUid]);
+  }, [firebaseUid]);
 
   useEffect(() => {
     if (!firebaseUid) return () => {};
