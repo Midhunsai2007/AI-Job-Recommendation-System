@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { Link } from "react-router-dom";
 import {
   ArrowRight,
@@ -11,8 +12,12 @@ import {
   Sparkles,
 } from "lucide-react";
 import NeuralNetworkBackground from "../components/NeuralNetworkBackground";
+import { warmupBackend } from "../services/api";
 
 export default function LandingPage() {
+  useEffect(() => {
+    warmupBackend();
+  }, []);
   const capabilities = [
     {
       icon: FileSearch,

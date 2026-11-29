@@ -86,7 +86,8 @@ export function AuthProvider({ children }) {
       });
       setStoredToken(res.access_token);
       setUser(res.user);
-      await syncUserLoginProfile(fbUser, res.user).catch(() => {});
+      // Sync Realtime DB profile in the background so it never stalls login navigation.
+      syncUserLoginProfile(fbUser, res.user).catch(() => {});
       return res.user;
     } catch (err) {
       throw new Error(mapFirebaseAuthError(err));

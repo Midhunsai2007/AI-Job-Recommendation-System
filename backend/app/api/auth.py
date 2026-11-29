@@ -116,15 +116,22 @@ def firebase_google_login(payload: FirebaseAuthRequest, db: Session = Depends(ge
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="User account is inactive.",
             )
-        user.firebase_uid = uid
-        if display_name:
+        changed = False
+        if user.firebase_uid != uid:
+            user.firebase_uid = uid
+            changed = True
+        if display_name and user.full_name != display_name:
             user.full_name = display_name
-        if photo_url:
+            changed = True
+        if photo_url and user.photo_url != photo_url:
             user.photo_url = photo_url
+            changed = True
         if not user.auth_provider:
             user.auth_provider = "google"
-        db.commit()
-        db.refresh(user)
+            changed = True
+        if changed:
+            db.commit()
+            db.refresh(user)
     else:
         user = User(
             full_name=display_name or "Career Explorer",

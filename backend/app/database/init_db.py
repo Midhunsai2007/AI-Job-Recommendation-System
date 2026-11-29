@@ -65,10 +65,31 @@ def _ensure_schema_columns() -> None:
                     conn.execute(text(f"ALTER TABLE learning_roadmaps ADD COLUMN {col_name} {col_def}"))
 
 
+def _postgres_schema_ready() -> bool:
+    """Fast 1-query check so PostgreSQL cold starts skip 20+ seconds of reflection calls."""
+    if engine.dialect.name != "postgresql":
+        return False
+    try:
+        with engine.connect() as conn:
+            has_apps = conn.execute(text("SELECT to_regclass('public.job_applications') IS NOT NULL")).scalar()
+            if not has_apps:
+                return False
+            has_latest_col = conn.execute(
+                text(
+                    "SELECT 1 FROM information_schema.columns "
+                    "WHERE table_schema = 'public' AND table_name = 'learning_roadmaps' "
+                    "AND column_name = 'course_content' LIMIT 1"
+                )
+            ).scalar()
+            return bool(has_latest_col)
+    except Exception:
+        return False
+
+
 def rebuild_job_embeddings_and_faiss(db: Session) -> int:
     """Ensure every Job row has an up-to-date embedding and rebuild the FAISS index."""
-    all_jobs = db.query(Job).order_by(Job.id.asc()).all()
-    if not all_jobs:
+    all_job_ids = [row[0] for row in db.query(Job.id).order_by(Job.id.asc()).all()]
+    if not all_job_ids:
         return 0
 
     backend_name = get_embedding_backend_name()
@@ -79,11 +100,12 @@ def rebuild_job_embeddings_and_faiss(db: Session) -> int:
     )
     emb_by_job = {row.job_id: row for row in embeddings_rows}
     needs_rebuild = any(
-        (j.id not in emb_by_job) or (emb_by_job[j.id].model_name != backend_name)
-        for j in all_jobs
+        (jid not in emb_by_job) or (emb_by_job[jid].model_name != backend_name)
+        for jid in all_job_ids
     )
 
     if needs_rebuild:
+        all_jobs = db.query(Job).order_by(Job.id.asc()).all()
         texts = [
             build_job_embedding_text(
                 {
@@ -129,13 +151,14 @@ def rebuild_job_embeddings_and_faiss(db: Session) -> int:
         (row.job_id, row.vector) for row in embeddings_rows
     ]
     faiss_store.build_index(job_vectors)
-    return len(all_jobs)
+    return len(all_job_ids)
 
 
 def init_database_and_seed(db: Session) -> int:
     """Create tables if needed, seed sample jobs idempotently, and build the FAISS index."""
-    Base.metadata.create_all(bind=engine)
-    _ensure_schema_columns()
+    if not _postgres_schema_ready():
+        Base.metadata.create_all(bind=engine)
+        _ensure_schema_columns()
 
     dataset_path = Path(settings.DATASET_PATH)
     if not dataset_path.is_absolute():

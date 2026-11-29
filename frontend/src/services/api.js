@@ -5,6 +5,20 @@ const DEFAULT_API_BASE_URL =
 
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || DEFAULT_API_BASE_URL).replace(/\/+$/, "");
 
+let warmupPromise = null;
+
+export function warmupBackend() {
+  if (warmupPromise) return warmupPromise;
+  warmupPromise = fetch(`${API_BASE_URL}/health`, { method: "GET" })
+    .catch(() => null)
+    .finally(() => {
+      setTimeout(() => {
+        warmupPromise = null;
+      }, 60000);
+    });
+  return warmupPromise;
+}
+
 export function getStoredToken() {
   return localStorage.getItem("acn_token");
 }

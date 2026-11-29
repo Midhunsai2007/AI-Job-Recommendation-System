@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Compass, Lock, Mail, User } from "lucide-react";
 import { useAuth } from "../hooks/useAuth";
+import { warmupBackend } from "../services/api";
 import { AlertBanner } from "../components/AlertBanner";
 import GoogleSignInButton from "../components/GoogleSignInButton";
 import NeuralNetworkBackground from "../components/NeuralNetworkBackground";
@@ -16,6 +17,10 @@ export default function RegisterPage() {
   const [submitting, setSubmitting] = useState(false);
   const [googleSubmitting, setGoogleSubmitting] = useState(false);
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    warmupBackend();
+  }, []);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
