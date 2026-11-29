@@ -23,6 +23,8 @@ if database_url.startswith("sqlite"):
 else:
     engine_kwargs["pool_size"] = 5
     engine_kwargs["max_overflow"] = 10
+    if "supabase." in database_url.lower() and "sslmode=" not in database_url.lower():
+        engine_kwargs["connect_args"] = {"sslmode": "require"}
 
 engine = create_engine(database_url, **engine_kwargs)
 

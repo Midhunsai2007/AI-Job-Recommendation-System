@@ -48,8 +48,9 @@ export default function NeuralNetworkBackground({ className = "", contained = fa
 
       const rand = createRng(Math.floor(width * 13 + height * 7));
       const area = width * height;
-      const targetNodes = Math.min(82, Math.max(38, Math.floor(area / 22000)));
-      const minSpacing = width < 768 ? 58 : 74;
+      // Moderate node count with wider spacing for a calm, uncluttered canvas
+      const targetNodes = Math.min(44, Math.max(22, Math.floor(area / 42000)));
+      const minSpacing = width < 768 ? 88 : 118;
 
       nodes = [];
       edges = [];
@@ -58,58 +59,58 @@ export default function NeuralNetworkBackground({ className = "", contained = fa
 
       // Distribute asymmetric neural hubs + outer-skewed organic nodes (avoiding uniform columns)
       const clusterCenters = [
-        { x: width * 0.14, y: height * 0.22 },
-        { x: width * 0.28, y: height * 0.74 },
-        { x: width * 0.76, y: height * 0.2 },
-        { x: width * 0.86, y: height * 0.68 },
-        { x: width * 0.52, y: height * 0.14 },
-        { x: width * 0.48, y: height * 0.86 },
+        { x: width * 0.15, y: height * 0.24 },
+        { x: width * 0.26, y: height * 0.76 },
+        { x: width * 0.78, y: height * 0.22 },
+        { x: width * 0.85, y: height * 0.72 },
+        { x: width * 0.5, y: height * 0.16 },
+        { x: width * 0.52, y: height * 0.84 },
       ];
 
       let attempts = 0;
-      while (nodes.length < targetNodes && attempts < targetNodes * 18) {
+      while (nodes.length < targetNodes && attempts < targetNodes * 20) {
         attempts += 1;
-        const useCluster = rand() < 0.62;
+        const useCluster = rand() < 0.58;
         let x;
         let y;
         if (useCluster) {
           const c = clusterCenters[Math.floor(rand() * clusterCenters.length)];
           const angle = rand() * Math.PI * 2;
-          const dist = (0.25 + rand() * 0.95) * Math.min(width, height) * 0.24;
+          const dist = (0.28 + rand() * 0.95) * Math.min(width, height) * 0.28;
           x = c.x + Math.cos(angle) * dist;
           y = c.y + Math.sin(angle) * dist;
         } else {
-          x = rand() * (width - 40) + 20;
-          y = rand() * (height - 40) + 20;
+          x = rand() * (width - 60) + 30;
+          y = rand() * (height - 60) + 30;
         }
 
-        if (x < 16 || x > width - 16 || y < 16 || y > height - 16) continue;
+        if (x < 24 || x > width - 24 || y < 24 || y > height - 24) continue;
         const tooClose = nodes.some(
           (existing) => Math.hypot(existing.baseX - x, existing.baseY - y) < minSpacing
         );
         if (tooClose) continue;
 
-        const isHub = rand() < 0.2;
+        const isHub = rand() < 0.25;
         nodes.push({
           x,
           y,
           baseX: x,
           baseY: y,
-          vx: (rand() - 0.5) * 0.45,
-          vy: (rand() - 0.5) * 0.45,
-          driftAmpX: 6 + rand() * 14,
-          driftAmpY: 6 + rand() * 14,
-          driftSpeed: 0.45 + rand() * 0.75,
+          vx: (rand() - 0.5) * 0.3,
+          vy: (rand() - 0.5) * 0.3,
+          driftAmpX: 8 + rand() * 14,
+          driftAmpY: 8 + rand() * 14,
+          driftSpeed: 0.28 + rand() * 0.42,
           phase: rand() * Math.PI * 2,
-          radius: isHub ? 4.4 + rand() * 1.6 : 2.1 + rand() * 1.4,
+          radius: isHub ? 4.8 + rand() * 1.8 : 2.3 + rand() * 1.3,
           isHub,
           ripple: 0,
         });
       }
 
-      // Connect nodes into an irregular graph (2-4 nearest neighbors + occasional long-range bridges)
+      // Connect nodes over wider spans for larger structural wireframe geometry
       const edgeKeys = new Set();
-      const maxNeighborDist = width < 768 ? 190 : 250;
+      const maxNeighborDist = width < 768 ? 260 : 370;
 
       nodes.forEach((src, i) => {
         const neighbors = nodes
@@ -128,18 +129,18 @@ export default function NeuralNetworkBackground({ className = "", contained = fa
           edgeKeys.add(key);
 
           // Curve offset breaks straight-grid symmetry
-          const curveBias = (rand() - 0.5) * 34;
+          const curveBias = (rand() - 0.5) * 44;
           edges.push({
             src,
             dst,
             curveBias,
-            weight: Math.max(0.15, 1 - dist / maxNeighborDist),
+            weight: Math.max(0.18, 1 - dist / maxNeighborDist),
           });
         });
 
         // Sparse long-range irregular bridge connections across clusters
         if (src.isHub && rand() < 0.75) {
-          const farCandidates = neighbors.filter((n) => n.dist > maxNeighborDist * 0.6);
+          const farCandidates = neighbors.filter((n) => n.dist > maxNeighborDist * 0.55);
           const pick = farCandidates[Math.floor(rand() * Math.max(1, farCandidates.length))];
           if (pick) {
             const key = i < pick.j ? `${i}-${pick.j}` : `${pick.j}-${i}`;
@@ -148,7 +149,7 @@ export default function NeuralNetworkBackground({ className = "", contained = fa
               edges.push({
                 src,
                 dst: pick.dst,
-                curveBias: (rand() - 0.5) * 48,
+                curveBias: (rand() - 0.5) * 58,
                 weight: 0.35,
               });
             }
@@ -156,28 +157,29 @@ export default function NeuralNetworkBackground({ className = "", contained = fa
         }
       });
 
-      // Subtle irregular faceted polygon frames anchored around cluster hubs
+      // Larger irregular faceted structural frames anchored around major hubs
+      const polyBaseScale = width < 768 ? 0.68 : 1.0;
       nodes
         .filter((n) => n.isHub)
-        .slice(0, 7)
+        .slice(0, 6)
         .forEach((hub, idx) => {
-          const sides = 5 + (idx % 3); // pentagons, hexagons, heptagons with uneven radii
+          const sides = 5 + (idx % 3); // irregular pentagons, hexagons, heptagons
           const pts = [];
           for (let s = 0; s < sides; s += 1) {
-            const a = (s / sides) * Math.PI * 2 + rand() * 0.35;
-            const r = 34 + rand() * 44;
+            const a = (s / sides) * Math.PI * 2 + (rand() - 0.5) * 0.42;
+            const r = (95 + rand() * 135) * polyBaseScale;
             pts.push({ a, r });
           }
           polygons.push({
             hub,
             pts,
-            rotSpeed: (rand() - 0.5) * 0.14,
+            rotSpeed: (rand() - 0.5) * 0.08,
             rotOffset: rand() * Math.PI * 2,
           });
         });
 
-      // Traveling directional data pulses across irregular graph pathways
-      const pulseCount = Math.min(44, Math.max(20, Math.floor(edges.length * 0.35)));
+      // Moderate, calm signal pulses along large irregular pathways
+      const pulseCount = Math.min(22, Math.max(10, Math.floor(edges.length * 0.24)));
       const palette = ["#38bdf8", "#34d399", "#818cf8", "#2dd4bf"];
       for (let p = 0; p < pulseCount; p += 1) {
         if (edges.length === 0) break;
@@ -186,7 +188,7 @@ export default function NeuralNetworkBackground({ className = "", contained = fa
           edge,
           reverse: rand() < 0.5,
           t: rand(),
-          speed: 0.0035 + rand() * 0.0055,
+          speed: 0.0022 + rand() * 0.0032,
           color: palette[p % palette.length],
         });
       }
@@ -259,20 +261,38 @@ export default function NeuralNetworkBackground({ className = "", contained = fa
         });
       }
 
-      // Draw subtle irregular polygonal frames behind clusters
-      polygons.forEach((poly) => {
+      // Draw larger irregular structural polygonal frames with subtle corner accents
+      polygons.forEach((poly, pIdx) => {
         const rot = poly.rotOffset + (reduceMotion ? 0 : tick * poly.rotSpeed);
-        ctx.strokeStyle = "rgba(148, 163, 184, 0.09)";
-        ctx.lineWidth = 1;
+        ctx.strokeStyle =
+          pIdx % 2 === 0
+            ? "rgba(56, 189, 248, 0.16)"
+            : "rgba(148, 163, 184, 0.15)";
+        ctx.fillStyle =
+          pIdx % 2 === 0
+            ? "rgba(56, 189, 248, 0.024)"
+            : "rgba(45, 212, 191, 0.018)";
+        ctx.lineWidth = 1.25;
         ctx.beginPath();
+        const vertices = [];
         poly.pts.forEach((pt, idx) => {
           const px = poly.hub.x + Math.cos(pt.a + rot) * pt.r;
           const py = poly.hub.y + Math.sin(pt.a + rot) * pt.r;
+          vertices.push({ x: px, y: py });
           if (idx === 0) ctx.moveTo(px, py);
           else ctx.lineTo(px, py);
         });
         ctx.closePath();
+        ctx.fill();
         ctx.stroke();
+
+        // Crisp subtle vertex pins on frame corners
+        ctx.fillStyle = "rgba(148, 163, 184, 0.28)";
+        vertices.forEach((v) => {
+          ctx.beginPath();
+          ctx.arc(v.x, v.y, 1.8, 0, Math.PI * 2);
+          ctx.fill();
+        });
       });
 
       // Draw curved irregular neural edges

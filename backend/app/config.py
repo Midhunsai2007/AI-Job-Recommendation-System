@@ -38,6 +38,10 @@ class Settings(BaseSettings):
     FIREBASE_PROJECT_ID: str = ""
     FIREBASE_CREDENTIALS_PATH: str = ""
 
+    SUPABASE_URL: str = ""
+    SUPABASE_ANON_KEY: str = ""
+    SUPABASE_SERVICE_ROLE_KEY: str = ""
+
     EMBEDDING_MODEL: str = "all-MiniLM-L6-v2"
     SEMANTIC_WEIGHT: float = 0.60
     SKILL_WEIGHT: float = 0.40
