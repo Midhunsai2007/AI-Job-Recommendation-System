@@ -19,7 +19,8 @@ function mapFirebaseAuthError(err) {
     return "Another Google sign-in attempt is already in progress.";
   }
   if (code === "auth/unauthorized-domain") {
-    return "This domain is not authorized in Firebase Authentication settings (add localhost / 127.0.0.1 under Authorized Domains).";
+    const host = typeof window !== "undefined" && window.location?.hostname ? window.location.hostname : "this domain";
+    return `Domain "${host}" is not authorized in Firebase Console -> Authentication -> Settings -> Authorized domains.`;
   }
   if (code === "auth/operation-not-allowed") {
     return "Google Sign-In is not enabled in Firebase Console -> Authentication -> Sign-in method.";
