@@ -87,7 +87,7 @@ app.include_router(applications.router)
 app.include_router(interview.router)
 
 
-@app.get("/", tags=["Health"])
+@app.api_route("/", methods=["GET", "HEAD"], tags=["Health"])
 def root_status():
     return {
         "status": "ok",

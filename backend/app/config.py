@@ -7,11 +7,20 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
 PROJECT_ROOT = BACKEND_DIR.parent
+ENV_FILES = tuple(
+    str(p)
+    for p in (
+        BACKEND_DIR / ".env",
+        Path("/etc/secrets/.env"),
+        Path("/etc/secrets/env"),
+        Path("/etc/secrets/firebase.env"),
+    )
+)
 
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
-        env_file=str(BACKEND_DIR / ".env"),
+        env_file=ENV_FILES,
         env_file_encoding="utf-8",
         extra="ignore",
     )
