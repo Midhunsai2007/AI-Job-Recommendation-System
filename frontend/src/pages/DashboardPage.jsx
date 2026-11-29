@@ -53,16 +53,11 @@ export default function DashboardPage() {
     let active = true;
     async function load() {
       try {
-        const [sumRes, recRes, skillsRes, profRes, rmRes, gapRes, atsRes] =
-          await Promise.allSettled([
-            api.getDashboardSummary(),
-            api.getRecommendations(),
-            api.getResumeSkills(),
-            api.getProfile(),
-            api.getLearningRoadmap(),
-            api.getSkillGapAnalysis(),
-            api.getAtsScore(),
-          ]);
+        const [sumRes, profRes, rmRes] = await Promise.allSettled([
+          api.getDashboardSummary(),
+          api.getProfile(),
+          api.getLearningRoadmap(),
+        ]);
         if (!active) return;
 
         const loadedSummary = sumRes.status === "fulfilled" ? sumRes.value : null;
@@ -74,10 +69,6 @@ export default function DashboardPage() {
             : "";
         if (savedRole) setTargetRole(savedRole);
 
-        if (skillsRes.status === "fulfilled" && Array.isArray(skillsRes.value?.skills)) {
-          setSkills(skillsRes.value.skills);
-        }
-
         if (rmRes.status === "fulfilled" && rmRes.value) {
           const rm = rmRes.value;
           setLearningMeta({
@@ -88,16 +79,31 @@ export default function DashboardPage() {
           });
         }
 
-        if (gapRes.status === "fulfilled" && Array.isArray(gapRes.value?.missing_skills)) {
-          setMissingSkills(gapRes.value.missing_skills.slice(0, 6));
-        }
+        let loadedRecs = [];
+        if (loadedSummary?.has_resume) {
+          const [recRes, skillsRes, gapRes, atsRes] = await Promise.allSettled([
+            api.getRecommendations(),
+            api.getResumeSkills(),
+            api.getSkillGapAnalysis(),
+            api.getAtsScore(),
+          ]);
+          if (!active) return;
 
-        if (atsRes.status === "fulfilled" && atsRes.value) {
-          setAtsScoreMeta(atsRes.value);
-        }
+          if (skillsRes.status === "fulfilled" && Array.isArray(skillsRes.value?.skills)) {
+            setSkills(skillsRes.value.skills);
+          }
 
-        const loadedRecs =
-          recRes.status === "fulfilled" ? recRes.value.recommendations || [] : [];
+          if (gapRes.status === "fulfilled" && Array.isArray(gapRes.value?.missing_skills)) {
+            setMissingSkills(gapRes.value.missing_skills.slice(0, 6));
+          }
+
+          if (atsRes.status === "fulfilled" && atsRes.value) {
+            setAtsScoreMeta(atsRes.value);
+          }
+
+          loadedRecs =
+            recRes.status === "fulfilled" ? recRes.value.recommendations || [] : [];
+        }
 
         if (loadedSummary?.has_resume && loadedRecs.length === 0) {
           try {
