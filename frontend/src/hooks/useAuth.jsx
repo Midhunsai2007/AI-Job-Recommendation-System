@@ -29,7 +29,7 @@ function mapFirebaseAuthError(err) {
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
-  const [firebaseUid, setFirebaseUid] = useState(auth.currentUser?.uid || null);
+  const [firebaseUid, setFirebaseUid] = useState(auth?.currentUser?.uid || null);
   const [loading, setLoading] = useState(true);
 
   const loadUser = useCallback(async () => {
@@ -55,6 +55,7 @@ export function AuthProvider({ children }) {
   }, [loadUser]);
 
   useEffect(() => {
+    if (!auth) return () => {};
     const unsubscribe = onAuthStateChanged(auth, (fbUser) => {
       setFirebaseUid(fbUser?.uid || null);
     });
@@ -69,7 +70,7 @@ export function AuthProvider({ children }) {
   };
 
   const loginWithGoogle = async () => {
-    if (!isFirebaseConfigured) {
+    if (!isFirebaseConfigured || !auth || !googleProvider) {
       throw new Error("Firebase web configuration is missing in environment variables.");
     }
     try {
@@ -99,7 +100,9 @@ export function AuthProvider({ children }) {
   };
 
   const logout = () => {
-    signOut(auth).catch(() => {});
+    if (auth) {
+      signOut(auth).catch(() => {});
+    }
     setFirebaseUid(null);
     setStoredToken(null);
     setUser(null);

@@ -4,7 +4,7 @@ import { auth, rtdb } from "../firebase";
 export const APPLICATION_STATUSES = ["Applied", "Pending", "Interview", "Rejected"];
 
 function getVerifiedUid(expectedUid) {
-  if (!rtdb) return null;
+  if (!rtdb || !auth) return null;
   const activeUid = auth.currentUser?.uid || null;
   if (!activeUid) return null;
   if (expectedUid && expectedUid !== activeUid) return null;
