@@ -1,17 +1,58 @@
+import logging
+from urllib.parse import quote, unquote
+
 from sqlalchemy import create_engine
+from sqlalchemy.engine import make_url
 from sqlalchemy.orm import declarative_base, sessionmaker
 
-from app.config import get_settings
+from app.config import BACKEND_DIR, get_settings
+
+logger = logging.getLogger(__name__)
+DEFAULT_SQLITE_URL = f"sqlite:///{(BACKEND_DIR / 'career_navigator.db').as_posix()}"
+
+
+def _encode_userinfo_password(url: str) -> str:
+    """Percent-encode special characters (like @, #, /) in the password section of a DB URI."""
+    if "://" not in url or "@" not in url:
+        return url
+    scheme, rest = url.split("://", 1)
+    userinfo, sep, host_and_path = rest.rpartition("@")
+    if not sep or ":" not in userinfo:
+        return url
+    username, raw_password = userinfo.split(":", 1)
+    encoded_password = quote(unquote(raw_password), safe="")
+    return f"{scheme}://{username}:{encoded_password}@{host_and_path}"
 
 
 def normalize_database_url(url: str) -> str:
-    """Ensure postgres:// and postgresql:// URLs use the psycopg2 driver for SQLAlchemy 2.0."""
-    cleaned = url.strip()
+    """Ensure postgres:// and postgresql:// URLs use psycopg2 and fall back safely if malformed."""
+    cleaned = (url or "").strip().strip('"').strip("'")
+    if not cleaned:
+        return DEFAULT_SQLITE_URL
+
     if cleaned.startswith("postgres://"):
-        return "postgresql+psycopg2://" + cleaned[len("postgres://") :]
-    if cleaned.startswith("postgresql://"):
-        return "postgresql+psycopg2://" + cleaned[len("postgresql://") :]
-    return cleaned
+        cleaned = "postgresql+psycopg2://" + cleaned[len("postgres://") :]
+    elif cleaned.startswith("postgresql://"):
+        cleaned = "postgresql+psycopg2://" + cleaned[len("postgresql://") :]
+
+    # Guard against unreplaced documentation placeholders
+    if (
+        ("<" in cleaned and ">" in cleaned)
+        or "[YOUR-PASSWORD]" in cleaned
+        or "your_password" in cleaned
+    ):
+        logger.warning("DATABASE_URL contains an unreplaced placeholder; falling back to local SQLite.")
+        return DEFAULT_SQLITE_URL
+
+    if cleaned.startswith("postgresql+psycopg2://"):
+        cleaned = _encode_userinfo_password(cleaned)
+
+    try:
+        make_url(cleaned)
+        return cleaned
+    except Exception as exc:
+        logger.warning("Invalid DATABASE_URL (%s); falling back to local SQLite.", exc)
+        return DEFAULT_SQLITE_URL
 
 
 settings = get_settings()

@@ -418,6 +418,11 @@ def test_database_url_normalization():
         normalize_database_url("postgresql://user:pass@localhost:5432/career")
         == "postgresql+psycopg2://user:pass@localhost:5432/career"
     )
+    assert (
+        normalize_database_url("postgresql://postgres.ref:p@ss#1@aws-0.pooler.supabase.com:5432/postgres")
+        == "postgresql+psycopg2://postgres.ref:p%40ss%231@aws-0.pooler.supabase.com:5432/postgres"
+    )
+    assert normalize_database_url("<paste-your-supabase-session-pooler-uri>").startswith("sqlite:///")
     assert normalize_database_url("sqlite:///./career_navigator.db") == "sqlite:///./career_navigator.db"
 
 
