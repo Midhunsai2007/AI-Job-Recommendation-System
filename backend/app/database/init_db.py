@@ -72,13 +72,18 @@ def rebuild_job_embeddings_and_faiss(db: Session) -> int:
         return 0
 
     backend_name = get_embedding_backend_name()
-    missing_or_stale = [
-        j
+    embeddings_rows = (
+        db.query(JobEmbedding)
+        .order_by(JobEmbedding.faiss_index_pos.asc())
+        .all()
+    )
+    emb_by_job = {row.job_id: row for row in embeddings_rows}
+    needs_rebuild = any(
+        (j.id not in emb_by_job) or (emb_by_job[j.id].model_name != backend_name)
         for j in all_jobs
-        if j.embedding is None or j.embedding.model_name != backend_name
-    ]
+    )
 
-    if missing_or_stale:
+    if needs_rebuild:
         texts = [
             build_job_embedding_text(
                 {
@@ -97,28 +102,29 @@ def rebuild_job_embeddings_and_faiss(db: Session) -> int:
         vectors = generate_embeddings(texts)
         for pos, (job, vec) in enumerate(zip(all_jobs, vectors)):
             vec_list = vec.tolist()
-            if job.embedding:
-                job.embedding.model_name = backend_name
-                job.embedding.dimension = len(vec_list)
-                job.embedding.vector = vec_list
-                job.embedding.faiss_index_pos = pos
+            existing_emb = emb_by_job.get(job.id)
+            if existing_emb is not None:
+                existing_emb.model_name = backend_name
+                existing_emb.dimension = len(vec_list)
+                existing_emb.vector = vec_list
+                existing_emb.faiss_index_pos = pos
             else:
-                db.add(
-                    JobEmbedding(
-                        job_id=job.id,
-                        model_name=backend_name,
-                        dimension=len(vec_list),
-                        vector=vec_list,
-                        faiss_index_pos=pos,
-                    )
+                new_emb = JobEmbedding(
+                    job_id=job.id,
+                    model_name=backend_name,
+                    dimension=len(vec_list),
+                    vector=vec_list,
+                    faiss_index_pos=pos,
                 )
+                db.add(new_emb)
+                emb_by_job[job.id] = new_emb
         db.commit()
+        embeddings_rows = (
+            db.query(JobEmbedding)
+            .order_by(JobEmbedding.faiss_index_pos.asc())
+            .all()
+        )
 
-    embeddings_rows = (
-        db.query(JobEmbedding)
-        .order_by(JobEmbedding.faiss_index_pos.asc())
-        .all()
-    )
     job_vectors: List[Tuple[int, List[float]]] = [
         (row.job_id, row.vector) for row in embeddings_rows
     ]
@@ -141,9 +147,10 @@ def init_database_and_seed(db: Session) -> int:
     with dataset_path.open("r", encoding="utf-8") as fh:
         sample_jobs = json.load(fh)
 
+    existing_ids = {row[0] for row in db.query(Job.external_id).all()}
+    added = 0
     for item in sample_jobs:
-        existing = db.query(Job).filter(Job.external_id == item["external_id"]).first()
-        if not existing:
+        if item["external_id"] not in existing_ids:
             job = Job(
                 external_id=item["external_id"],
                 title=item["title"],
@@ -161,6 +168,9 @@ def init_database_and_seed(db: Session) -> int:
                 is_sample=True,
             )
             db.add(job)
-    db.commit()
+            existing_ids.add(item["external_id"])
+            added += 1
+    if added:
+        db.commit()
 
     return rebuild_job_embeddings_and_faiss(db)

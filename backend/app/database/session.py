@@ -64,8 +64,12 @@ if database_url.startswith("sqlite"):
 else:
     engine_kwargs["pool_size"] = 5
     engine_kwargs["max_overflow"] = 10
+    engine_kwargs["pool_recycle"] = 300
+    engine_kwargs["use_native_hstore"] = False
+    pg_connect_args = {"connect_timeout": 15}
     if "supabase." in database_url.lower() and "sslmode=" not in database_url.lower():
-        engine_kwargs["connect_args"] = {"sslmode": "require"}
+        pg_connect_args["sslmode"] = "require"
+    engine_kwargs["connect_args"] = pg_connect_args
 
 engine = create_engine(database_url, **engine_kwargs)
 
