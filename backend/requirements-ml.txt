@@ -1,0 +1,4 @@
+# Optional neural transformer embeddings for local/high-memory environments (>=2 GB RAM).
+# Render Free tier (512 MB RAM) uses the built-in 384-d scikit-learn + FAISS backend in requirements.txt.
+-r requirements.txt
+sentence-transformers>=3.0.0

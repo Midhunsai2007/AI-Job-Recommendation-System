@@ -27,6 +27,7 @@ class Settings(BaseSettings):
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 1440
 
     CORS_ORIGINS: str = "http://localhost:5173,http://127.0.0.1:5173"
+    CORS_ORIGIN_REGEX: str = r"https://.*\.vercel\.app"
 
     GEMINI_API_KEY: str = ""
     GEMINI_API_KEYS: str = ""
@@ -43,6 +44,7 @@ class Settings(BaseSettings):
     SUPABASE_SERVICE_ROLE_KEY: str = ""
 
     EMBEDDING_MODEL: str = "all-MiniLM-L6-v2"
+    DISABLE_SENTENCE_TRANSFORMER: bool = False
     SEMANTIC_WEIGHT: float = 0.60
     SKILL_WEIGHT: float = 0.40
     MAX_UPLOAD_SIZE_MB: int = 5

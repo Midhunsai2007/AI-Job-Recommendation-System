@@ -26,6 +26,11 @@ def _load_sentence_transformer():
     with _model_lock:
         if _st_model is not None:
             return _st_model
+        if settings.DISABLE_SENTENCE_TRANSFORMER:
+            _st_model = False
+            _embedding_backend_name = "sklearn-hashing-fallback:384d"
+            logger.info("Using lightweight embedding backend: %s", _embedding_backend_name)
+            return _st_model
         try:
             from sentence_transformers import SentenceTransformer
 
