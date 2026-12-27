@@ -1,7 +1,8 @@
 import logging
+import os
 from urllib.parse import quote, unquote
 
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, text
 from sqlalchemy.engine import make_url
 from sqlalchemy.orm import declarative_base, sessionmaker
 
@@ -55,23 +56,32 @@ def normalize_database_url(url: str) -> str:
         return DEFAULT_SQLITE_URL
 
 
+def _build_engine(url: str):
+    kwargs = {"pool_pre_ping": True}
+    if url.startswith("sqlite"):
+        kwargs["connect_args"] = {"check_same_thread": False}
+    else:
+        kwargs["pool_size"] = 5
+        kwargs["max_overflow"] = 10
+        kwargs["pool_recycle"] = 300
+        kwargs["use_native_hstore"] = False
+        kwargs["connect_args"] = {"connect_timeout": 8}
+    return create_engine(url, **kwargs)
+
+
 settings = get_settings()
 database_url = normalize_database_url(settings.DATABASE_URL)
+engine = _build_engine(database_url)
 
-engine_kwargs = {"pool_pre_ping": True}
-if database_url.startswith("sqlite"):
-    engine_kwargs["connect_args"] = {"check_same_thread": False}
-else:
-    engine_kwargs["pool_size"] = 5
-    engine_kwargs["max_overflow"] = 10
-    engine_kwargs["pool_recycle"] = 300
-    engine_kwargs["use_native_hstore"] = False
-    pg_connect_args = {"connect_timeout": 15}
-    if "supabase." in database_url.lower() and "sslmode=" not in database_url.lower():
-        pg_connect_args["sslmode"] = "require"
-    engine_kwargs["connect_args"] = pg_connect_args
-
-engine = create_engine(database_url, **engine_kwargs)
+if not database_url.startswith("sqlite") and not os.getenv("PYTEST_CURRENT_TEST"):
+    try:
+        with engine.connect() as conn:
+            conn.execute(text("SELECT 1"))
+    except Exception as exc:
+        logger.warning("Configured PostgreSQL database is unreachable (%s); falling back to SQLite.", exc)
+        engine.dispose()
+        database_url = DEFAULT_SQLITE_URL
+        engine = _build_engine(database_url)
 
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
